@@ -3,7 +3,13 @@
 What a token proves, who holds which key, and why an invalid token is refused rather than
 ignored.
 
-## One issuer, many authenticators
+## Overview
+
+A token is signed by the process that holds the private key and verified by processes that hold
+the public one. The sections below cover those two roles, key rotation, the payload as the
+identity, what happens when verification fails, and how services authenticate users.
+
+### One issuer, many authenticators
 
 A JSON Web Token is a payload signed by a private key. The one process that holds that key is
 the issuer: it mints a token when a person proves who they are by other means, a password or a
@@ -20,7 +26,7 @@ because a collection keeps only one key without one. Give the issuer the same `k
 authenticator tries the key a token's `kid` names, or the default key, and then every other key
 in the collection.
 
-## Rotating a key
+### Rotating a key
 
 A key changes in three steps, so no authenticator meets a token it can't check:
 
@@ -47,7 +53,7 @@ let issuer = JWTIssuer<AppToken>(keys: signingKeys, kid: "2026-11")
 Without a `kid`, the issuer signs with its collection's default key and its tokens name none;
 the authenticator then tries its default key and every other key in turn.
 
-## The payload is the identity
+### The payload is the identity
 
 The authenticator returns the payload as the identity. What is in it is the application's
 choice, and the package never reads it. User tokens carry claims such as subject, role, issuer,
@@ -57,7 +63,7 @@ The payload's `verify(using:)` enforces the required claims: at least the issuer
 the service accepts, and the expiry. The authenticator calls it after
 the signature checks, so an expired token fails the same way a forged one does.
 
-## Authentication returns an identity or throws
+### Authentication returns an identity or throws
 
 The authenticator returns the payload after the signature and the payload's claims verify.
 Authentication throws if either check fails. The supplied transport packages translate that
@@ -67,7 +73,7 @@ requiring an identity is the application's decision.
 A token that verifies but names a subject the service does not know is a different question,
 and not this package's: the owning use case checks the user and resource relationships.
 
-## User authentication
+### User authentication
 
 mTLS secures service connections; JWTs authenticate users. Each receiving service verifies the
 original token's signature, issuer, audience, and expiry. Apply bearer authentication to user

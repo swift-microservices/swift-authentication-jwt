@@ -21,13 +21,13 @@ Authentication returns the verified payload or throws when verification fails. W
 requires an identity, and what an authenticated identity may do, are the application's
 decisions.
 
-## User authentication
+### User authentication
 
 mTLS secures service connections. Each receiving service authenticates users by verifying the
 original JWT's signature and required claims. Apply bearer authentication to user routes
 and RPC descriptors, and check user permissions in the owning use case.
 
-## Example
+### Example
 
 ```swift
 struct AppToken: JWTPayload {
