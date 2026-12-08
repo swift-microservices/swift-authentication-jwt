@@ -82,6 +82,29 @@ struct JWTTests {
         #expect(identity == payload)
     }
 
+    @Test("A token issued with one EdDSA private key is proved by an authenticator holding its public key")
+    func singleKeyTokenIsAuthenticated() async throws {
+        let issuer = await JWTIssuer<TestToken>(privateKey: privateKey)
+        let authenticator = await JWTAuthenticator<TestToken>(publicKey: privateKey.publicKey)
+        let payload = token(expiringIn: 3600)
+
+        let credential = try await issuer.issue(for: payload)
+
+        #expect(try await authenticator.authenticate(credential) == payload)
+    }
+
+    @Test("An authenticator holding one EdDSA public key refuses a token signed with another key")
+    func singleKeyAuthenticatorRefusesForeignToken() async throws {
+        let issuer = await JWTIssuer<TestToken>(privateKey: try EdDSA.PrivateKey(curve: .ed25519))
+        let authenticator = await JWTAuthenticator<TestToken>(publicKey: privateKey.publicKey)
+
+        let credential = try await issuer.issue(for: token(expiringIn: 3600))
+
+        await #expect(throws: JWTError.self) {
+            try await authenticator.authenticate(credential)
+        }
+    }
+
     @Test("An expired token is refused")
     func expiredTokenIsRefused() async throws {
         let issuer = await issuer(privateKey)

@@ -8,14 +8,10 @@ public import JWTKit
 /// Mints a bearer token that is a JSON Web Token.
 ///
 /// The counterpart of ``JWTAuthenticator``: the one process that holds the private key issues,
-/// every other holds the public key and authenticates. Naming the key's `kid` writes it into each
-/// token's header, so an authenticator holding several keys during a rotation finds the right
-/// one without trying the others.
+/// every other holds the public key and authenticates.
 ///
 /// ```swift
-/// let keys = JWTKeyCollection()
-/// await keys.add(eddsa: privateKey, kid: "2026-11")
-/// let issuer = JWTIssuer<AppToken>(keys: keys, kid: "2026-11")
+/// let issuer = await JWTIssuer<AppToken>(privateKey: privateKey)
 /// let token = try await issuer.issue(
 ///     for: AppToken(
 ///         subject: "alice",
@@ -25,6 +21,15 @@ public import JWTKit
 ///         role: "user"
 ///     )
 /// )
+/// ```
+///
+/// Naming the key's `kid` writes it into each token's header, so an authenticator holding several
+/// keys during a rotation finds the right one without trying the others:
+///
+/// ```swift
+/// let keys = JWTKeyCollection()
+/// await keys.add(eddsa: privateKey, kid: "2026-11")
+/// let issuer = JWTIssuer<AppToken>(keys: keys, kid: "2026-11")
 /// ```
 public struct JWTIssuer<Payload: JWTPayload>: CredentialIssuer {
     private let keys: JWTKeyCollection
@@ -48,6 +53,19 @@ public struct JWTIssuer<Payload: JWTPayload>: CredentialIssuer {
     public init(keys: JWTKeyCollection, kid: JWKIdentifier) {
         self.keys = keys
         self.kid = kid
+    }
+
+    /// An issuer that signs tokens with one EdDSA key and names no `kid`.
+    ///
+    /// The key is the collection's default key, so its tokens carry no `kid` in their header. To
+    /// name the key, add it to a `JWTKeyCollection` under its `kid` and use
+    /// ``init(keys:kid:)``.
+    ///
+    /// - Parameter privateKey: The key to sign with.
+    public init(privateKey: EdDSA.PrivateKey) async {
+        let keys = JWTKeyCollection()
+        await keys.add(eddsa: privateKey)
+        self.init(keys: keys)
     }
 
     /// Signs `payload` and returns the compact token.

@@ -18,7 +18,9 @@ token without being able to sign one. JWT payloads are readable without the veri
 signing provides integrity, not confidentiality.
 
 ``JWTIssuer`` and ``JWTAuthenticator`` are those two roles, over a `JWTKeyCollection` each.
-Which algorithms and how many keys is the application's choice, and a collection with two keys
+With one EdDSA key, ``JWTIssuer/init(privateKey:)`` and ``JWTAuthenticator/init(publicKey:)``
+build that collection, holding the key as its default with no `kid`. Otherwise, which algorithms
+and how many keys is the application's choice, and a collection with two keys
 is how rotation works: the authenticator accepts tokens signed by either while the issuer moves
 to the new one. Add each key with its own `kid` (`keys.add(eddsa: publicKey, kid: "2026-11")`),
 because a collection keeps only one key without one. Give the issuer the same `kid`
