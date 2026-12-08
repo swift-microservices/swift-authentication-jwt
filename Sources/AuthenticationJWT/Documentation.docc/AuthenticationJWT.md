@@ -19,9 +19,36 @@ One EdDSA key builds each side directly: ``JWTIssuer/init(privateKey:)`` and
 `kid` of the key it signs with, and every token names that key in its header, so an
 authenticator that holds several keys while one rotates verifies against the right one first.
 
+With swift-configuration, ``JWTIssuer/init(config:)`` and ``JWTAuthenticator/init(config:)``
+read the path of a PEM key file, and optionally its `kid`, from a `ConfigReader`. They come with
+the `Configuration` package trait, which is on by default; depending on the package with
+`traits: []` leaves swift-configuration out.
+
 Authentication returns the verified payload or throws when verification fails. Whether a call
 requires an identity, and what an authenticated identity may do, are the application's
 decisions.
+
+### Configuration
+
+Each initializer reads its keys from the reader it is given, so the application scopes the
+reader to choose a namespace:
+
+```swift
+let config = ConfigReader(provider: EnvironmentVariablesProvider())
+
+// JWT_PRIVATE_KEY_PATH, and optionally JWT_KID, on the issuer.
+let issuer = try await JWTIssuer<AppToken>(config: config.scoped(to: "jwt"))
+
+// JWT_PUBLIC_KEY_PATH, and optionally JWT_KID, on every authenticating service.
+let authenticator = try await JWTAuthenticator<AppToken>(config: config.scoped(to: "jwt"))
+```
+
+- `privateKeyPath` (string, required by ``JWTIssuer/init(config:)``): the PEM file of the
+  Ed25519 private key that signs tokens.
+- `publicKeyPath` (string, required by ``JWTAuthenticator/init(config:)``): the PEM file of the
+  Ed25519 public key that verifies tokens.
+- `kid` (string, optional, default none): the key's identifier. The issuer names it in each
+  token's header, and the authenticator holds the key under it.
 
 ### User authentication
 
@@ -77,6 +104,11 @@ let claims = try await authenticator.authenticate(token)
 
 - ``JWTIssuer``
 - ``JWTAuthenticator``
+
+### Building from configuration
+
+- ``JWTIssuer/init(config:)``
+- ``JWTAuthenticator/init(config:)``
 
 ### Design
 

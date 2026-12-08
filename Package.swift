@@ -30,9 +30,17 @@ let package = Package(
             targets: ["AuthenticationJWT"]
         )
     ],
+    traits: [
+        .trait(
+            name: "Configuration",
+            description: "Builds the issuer and the authenticator from a swift-configuration ConfigReader."
+        ),
+        .default(enabledTraits: ["Configuration"]),
+    ],
     dependencies: [
         .package(url: "https://github.com/swift-microservices/swift-authentication.git", from: "1.0.0"),
         .package(url: "https://github.com/vapor/jwt-kit.git", from: "5.7.1"),
+        .package(url: "https://github.com/apple/swift-configuration.git", from: "1.6.0", traits: []),
     ],
     targets: [
         .target(
@@ -40,6 +48,7 @@ let package = Package(
             dependencies: [
                 .product(name: "Authentication", package: "swift-authentication"),
                 .product(name: "JWTKit", package: "jwt-kit"),
+                .product(name: "Configuration", package: "swift-configuration", condition: .when(traits: ["Configuration"])),
             ],
             swiftSettings: swiftSettings
         ),
@@ -49,6 +58,7 @@ let package = Package(
                 .target(name: "AuthenticationJWT"),
                 .product(name: "Authentication", package: "swift-authentication"),
                 .product(name: "JWTKit", package: "jwt-kit"),
+                .product(name: "Configuration", package: "swift-configuration", condition: .when(traits: ["Configuration"])),
             ],
             swiftSettings: swiftSettings
         ),
