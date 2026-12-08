@@ -39,8 +39,16 @@ public import JWTKit
 ///     }
 /// }
 ///
+/// let authenticator = await JWTAuthenticator<AppToken>(publicKey: publicKey)
+/// ```
+///
+/// An authenticator that accepts several keys, such as during a rotation, takes a
+/// `JWTKeyCollection` that holds each one under its own `kid`:
+///
+/// ```swift
 /// let keys = JWTKeyCollection()
-/// await keys.add(eddsa: publicKey, kid: "2026-11")
+/// await keys.add(eddsa: oldPublicKey, kid: "2026-05")
+/// await keys.add(eddsa: newPublicKey, kid: "2026-11")
 /// let authenticator = JWTAuthenticator<AppToken>(keys: keys)
 /// ```
 public struct JWTAuthenticator<Payload: JWTPayload>: Authenticator {
@@ -53,6 +61,19 @@ public struct JWTAuthenticator<Payload: JWTPayload>: Authenticator {
     ///   only one key without a `kid`, and the authenticator tries every key in the collection.
     public init(keys: JWTKeyCollection) {
         self.keys = keys
+    }
+
+    /// An authenticator that verifies tokens signed with one EdDSA key.
+    ///
+    /// The key is the collection's default key and has no `kid`. To accept several keys, such as
+    /// during a rotation, add each to a `JWTKeyCollection` under its own `kid` and use
+    /// ``init(keys:)``.
+    ///
+    /// - Parameter publicKey: The public half of the key that signs the tokens.
+    public init(publicKey: EdDSA.PublicKey) async {
+        let keys = JWTKeyCollection()
+        await keys.add(eddsa: publicKey)
+        self.init(keys: keys)
     }
 
     /// Returns the verified payload, or throws if the token or its claims fail verification.
