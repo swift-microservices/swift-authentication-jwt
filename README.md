@@ -9,6 +9,8 @@ Swift Authentication JWT makes a JSON Web Token your service's bearer credential
 issues tokens with a private key, and every other service proves them with the public key.
 
 - 🔑 `JWTIssuer` and `JWTAuthenticator`, the two halves of a bearer token
+- ⚙️ Built from [swift-configuration](https://github.com/apple/swift-configuration) with
+  `init(config:)`, behind the default `Configuration` trait
 - 🧩 Built on [swift-authentication](https://github.com/swift-microservices/swift-authentication)
   1.0 and [jwt-kit](https://github.com/vapor/jwt-kit) 5.7.1
 - 📱 Runs on macOS 15 and Linux, including the static Linux SDK
@@ -42,6 +44,9 @@ presented and returns the verified payload, or throws if verification fails.
   `JWTAuthenticator(publicKey:)`. For other algorithms or several keys, both types take a jwt-kit
   `JWTKeyCollection`. Give the issuer a key's `kid` and every token names it, so authenticators
   holding two keys during a rotation find the right one.
+- ⚙️ **Configured, not coded**: `JWTIssuer(config:)` and `JWTAuthenticator(config:)` read a key
+  file's path, and optionally its `kid`, from a swift-configuration `ConfigReader`, so the key
+  comes from the environment, a file, or any other provider.
 - 🔌 **Fits any transport**: because the types are swift-authentication's protocols, the
   [gRPC](https://github.com/swift-microservices/swift-authentication-grpc) and
   [Hummingbird](https://github.com/swift-microservices/swift-authentication-hummingbird) packages can read the
@@ -65,7 +70,7 @@ Add the package to your `Package.swift`, along with jwt-kit for `JWTPayload` and
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/swift-microservices/swift-authentication-jwt.git", from: "1.2.0"),
+    .package(url: "https://github.com/swift-microservices/swift-authentication-jwt.git", from: "1.3.0"),
     .package(url: "https://github.com/vapor/jwt-kit.git", from: "5.7.1"),
 ],
 targets: [
@@ -180,6 +185,39 @@ A transport package such as swift-authentication-grpc reads the token off the ca
 authenticator, and binds the result as a `Principal<AppToken, String>`. A call with no token
 never reaches the authenticator; requiring one is up to you.
 
+#### From configuration
+
+With swift-configuration, each side reads the path of its PEM key file from a `ConfigReader`.
+The initializers read their keys from the reader you pass, so scope it to keep them under a
+namespace of your choosing:
+
+```swift
+import Configuration
+
+// JWT_PRIVATE_KEY_PATH=/run/secrets/jwt-private.pem, and optionally JWT_KID=2026-11
+let config = ConfigReader(provider: EnvironmentVariablesProvider())
+let issuer = try await JWTIssuer<AppToken>(config: config.scoped(to: "jwt"))
+
+// JWT_PUBLIC_KEY_PATH=/run/secrets/jwt-public.pem, and optionally JWT_KID=2026-11
+let authenticator = try await JWTAuthenticator<AppToken>(config: config.scoped(to: "jwt"))
+```
+
+| Key | Type | Required | Read by | Meaning |
+| --- | --- | --- | --- | --- |
+| `privateKeyPath` | string | yes | `JWTIssuer` | Path of the PEM file holding the Ed25519 private key that signs tokens |
+| `publicKeyPath` | string | yes | `JWTAuthenticator` | Path of the PEM file holding the Ed25519 public key that verifies tokens |
+| `kid` | string | no, default none | both | The key's identifier: the issuer names it in each token's header, and the authenticator holds the key under it |
+
+A missing required key throws swift-configuration's error naming it; a file that can't be read
+or doesn't hold an EdDSA key in PEM format throws too.
+
+`init(config:)` comes with the `Configuration` package trait, which is on by default. To build
+without swift-configuration, turn the default traits off on the dependency:
+
+```swift
+.package(url: "https://github.com/swift-microservices/swift-authentication-jwt.git", from: "1.3.0", traits: []),
+```
+
 #### Users across services
 
 mTLS secures the connections between services; JWTs authenticate users. Each receiving service
@@ -203,6 +241,8 @@ Related packages:
 - [swift-authentication](https://github.com/swift-microservices/swift-authentication) — the
   `Authenticator`, `CredentialIssuer` and `Principal` types this package implements
 - [jwt-kit](https://github.com/vapor/jwt-kit) — keys, algorithms and claims
+- [swift-configuration](https://github.com/apple/swift-configuration) — the `ConfigReader` that
+  `init(config:)` reads from
 
 ## 🧰 Release Info
 

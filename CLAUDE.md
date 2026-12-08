@@ -11,6 +11,10 @@ This package proves bearer tokens that are JSON Web Tokens. Read this before cha
   own `verify(using:)` decides which to enforce.
 - The authenticator returns the verified payload or throws if authentication fails. The
   application decides whether a call requires an identity and what that identity may do.
+- `init(config:)` on both reads a PEM key file's path from a swift-configuration `ConfigReader`.
+  It sits behind the `Configuration` package trait, on by default, and swift-configuration is a
+  dependency with `traits: []` so it pulls in no providers or Foundation traits. Code that uses
+  it is wrapped in `#if Configuration`.
 - jwt-kit is required from 5.7.1, the first release whose warnings-as-errors setting no longer
   reaches an Xcode build. Do not lower the floor below it.
 

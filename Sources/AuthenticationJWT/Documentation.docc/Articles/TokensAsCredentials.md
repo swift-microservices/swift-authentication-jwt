@@ -19,7 +19,9 @@ signing provides integrity, not confidentiality.
 
 ``JWTIssuer`` and ``JWTAuthenticator`` are those two roles, over a `JWTKeyCollection` each.
 With one EdDSA key, ``JWTIssuer/init(privateKey:)`` and ``JWTAuthenticator/init(publicKey:)``
-build that collection, holding the key as its default with no `kid`. Otherwise, which algorithms
+build that collection, holding the key as its default with no `kid`;
+``JWTIssuer/init(config:)`` and ``JWTAuthenticator/init(config:)`` do the same from a PEM file
+that a `ConfigReader` names, holding the key under the configured `kid` when there is one. Otherwise, which algorithms
 and how many keys is the application's choice, and a collection with two keys
 is how rotation works: the authenticator accepts tokens signed by either while the issuer moves
 to the new one. Add each key with its own `kid` (`keys.add(eddsa: publicKey, kid: "2026-11")`),
